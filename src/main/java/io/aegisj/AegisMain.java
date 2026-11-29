@@ -6,9 +6,11 @@ import java.nio.file.Path;
 import io.aegisj.config.ProxyConfig;
 import io.aegisj.core.ReverseProxyServer;
 import io.aegisj.ratelimit.TokenBucketRateLimiter;
+import io.aegisj.resilience.UpstreamHealthMonitor;
 import io.aegisj.routing.ConsistentHashLoadBalancer;
 import io.aegisj.routing.LoadBalancer;
 import io.aegisj.routing.RoundRobinLoadBalancer;
+import io.aegisj.waf.WafEngine;
 
 public final class AegisMain {
     public static void main(String[] args) throws Exception {
@@ -21,12 +23,20 @@ public final class AegisMain {
                 config.rateLimitCapacity(),
                 config.rateLimitRefillPerSecond()
         );
-
+        WafEngine wafEngine = new WafEngine();
         LoadBalancer loadBalancer = switch (config.loadBalancingStrategy()) {
             case ROUND_ROBIN -> new RoundRobinLoadBalancer(config.upstreams());
             case CONSISTENT_HASH -> new ConsistentHashLoadBalancer(config.upstreams());
         };
 
-        new ReverseProxyServer(config, rateLimiter, loadBalancer).start();
+        try (UpstreamHealthMonitor healthMonitor = new UpstreamHealthMonitor(
+                config.upstreams(),
+                config.circuitFailureThreshold(),
+                config.circuitOpenDurationMs(),
+                config.healthCheckIntervalMs()
+        )) {
+            healthMonitor.startActiveChecks();
+            new ReverseProxyServer(config, rateLimiter, wafEngine, loadBalancer, healthMonitor).start();
+        }
     }
 }
