@@ -1,6 +1,6 @@
 # AegisJ
 
-[![AegisJ CI](https://github.com/HAMED-PAYANDA/aegisj/actions/workflows/ci.yml/badge.svg)](https://github.com/HAMED-PAYANDA/aegisj/actions/workflows/ci.yml)
+[![AegisJ CI](https://github.com/HAMED-PAYANDA/aegisj/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HAMED-PAYANDA/aegisj/actions/workflows/ci.yml)
 ![Java 25](https://img.shields.io/badge/Java-25%20LTS-orange)
 ![Zero Runtime Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)
 
