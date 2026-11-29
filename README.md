@@ -6,6 +6,12 @@
 
 **AegisJ** is a zero-dependency Layer-7 reverse proxy, lock-free rate limiter, Web Application Firewall (WAF), and live telemetry gateway engineered from scratch in pure Java 25 LTS.
 
+## Interactive Architecture Explorer
+
+[![AegisJ Interactive Request Pipeline](docs/assets/aegisj-pipeline.svg)](https://hamed-payanda.github.io/aegisj/)
+
+*Click the animated diagram above to launch the interactive walkthrough (`Normal Request`, `429 Burst Flood`, `403 SQLi Attack`, and `503 Upstream Outage`).*
+
 ## Request Pipeline Architecture
 
 ```mermaid
