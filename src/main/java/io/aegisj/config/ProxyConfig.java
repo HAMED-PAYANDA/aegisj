@@ -25,7 +25,9 @@ public record ProxyConfig(
         long healthCheckIntervalMs,
         boolean tlsEnabled,
         String tlsKeystorePath,
-        String tlsKeystorePassword
+        String tlsKeystorePassword,
+        boolean telemetryEnabled,
+        int telemetryPort
 ) {
     private static final String DEFAULT_HOST = "127.0.0.1";
     private static final String DEFAULT_KEYSTORE = "config/aegis-dev.p12";
@@ -57,6 +59,9 @@ public record ProxyConfig(
         if (healthCheckIntervalMs < 0) {
             throw new IllegalArgumentException("healthcheck.interval.ms must not be negative");
         }
+        if (telemetryPort < 1 || telemetryPort > 65535) {
+            throw new IllegalArgumentException("telemetry.port out of range: " + telemetryPort);
+        }
         tlsKeystorePath = (tlsKeystorePath == null) ? "" : tlsKeystorePath;
         tlsKeystorePassword = (tlsKeystorePassword == null) ? "" : tlsKeystorePassword;
     }
@@ -75,7 +80,9 @@ public record ProxyConfig(
                 5_000L,
                 false,
                 DEFAULT_KEYSTORE,
-                ""
+                "",
+                true,
+                9090
         );
     }
 
@@ -100,6 +107,8 @@ public record ProxyConfig(
         String keystorePath = props.getProperty("tls.keystore.path", DEFAULT_KEYSTORE).trim();
         String envPassword = System.getenv().getOrDefault("AEGIS_TLS_PASSWORD", "");
         String keystorePassword = props.getProperty("tls.keystore.password", envPassword).trim();
+        boolean telemetryEnabled = Boolean.parseBoolean(props.getProperty("telemetry.enabled", "true").trim());
+        int telemetryPort = Integer.parseInt(props.getProperty("telemetry.port", "9090").trim());
 
         return new ProxyConfig(
                 proxyPort,
@@ -114,7 +123,9 @@ public record ProxyConfig(
                 healthIntervalMs,
                 tlsEnabled,
                 keystorePath,
-                keystorePassword
+                keystorePassword,
+                telemetryEnabled,
+                telemetryPort
         );
     }
 

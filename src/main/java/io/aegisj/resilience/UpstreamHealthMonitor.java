@@ -3,6 +3,8 @@ package io.aegisj.resilience;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -84,6 +86,15 @@ public final class UpstreamHealthMonitor implements AutoCloseable {
                 LOGGER.warning(() -> "[AegisJ] Circuit OPEN for upstream %s".formatted(node.hostHeader()));
             }
         }
+    }
+
+    public Map<String, CircuitState> snapshotStates() {
+        Map<String, CircuitState> snapshot = new LinkedHashMap<>();
+        for (UpstreamNode node : nodes) {
+            CircuitBreaker breaker = breakers.get(node);
+            snapshot.put(node.hostHeader(), (breaker != null) ? breaker.state() : CircuitState.CLOSED);
+        }
+        return Collections.unmodifiableMap(snapshot);
     }
 
     private boolean allowNode(UpstreamNode node) {
