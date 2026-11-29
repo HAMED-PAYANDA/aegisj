@@ -10,7 +10,7 @@
 
 - [x] **Milestone 1 — Core HTTP/1.1 Reverse Proxy:** Bounded byte-level HTTP/1.1 request parser, Virtual Thread connection handler (`Executors.newVirtualThreadPerTaskExecutor()`), header rewriting (`X-Forwarded-By`), strict socket timeouts, and JUnit 5 test suite.
 - [x] **Milestone 2 — Traffic Control & Load Balancing:** Lock-free per-IP Token Bucket rate limiter (`ConcurrentHashMap` + `AtomicLong`) and SHA-256 Consistent Hashing multi-backend load balancer.
-- [ ] **Milestone 3 — Security & Fault Tolerance:** TLS termination (`SSLServerSocket`), Layer-7 WAF inspection pipeline (SQLi, XSS, path traversal), active health checks, and a 3-state Circuit Breaker.
+- [x] **Milestone 3 — Security & Fault Tolerance:** TLS termination (`SSLServerSocket`), Layer-7 WAF inspection pipeline (SQLi, XSS, path traversal), active health checks, and a 3-state Circuit Breaker.
 - [ ] **Milestone 4 — Observability & Demo:** Embedded pure-Java live telemetry dashboard (SSE), reproducible `wrk` benchmarks, and a one-command Docker Compose attack simulation.
 
 ## Requirements

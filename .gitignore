@@ -3,3 +3,5 @@ target/
 .vscode/
 *.log
 *.class
+
+config/*.p12

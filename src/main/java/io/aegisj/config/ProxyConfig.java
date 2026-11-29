@@ -18,9 +18,17 @@ public record ProxyConfig(
         LoadBalancingStrategy loadBalancingStrategy,
         int socketTimeoutMs,
         int rateLimitCapacity,
-        int rateLimitRefillPerSecond
+        int rateLimitRefillPerSecond,
+        boolean wafEnabled,
+        int circuitFailureThreshold,
+        long circuitOpenDurationMs,
+        long healthCheckIntervalMs,
+        boolean tlsEnabled,
+        String tlsKeystorePath,
+        String tlsKeystorePassword
 ) {
     private static final String DEFAULT_HOST = "127.0.0.1";
+    private static final String DEFAULT_KEYSTORE = "config/aegis-dev.p12";
 
     public ProxyConfig {
         if (proxyPort < 1 || proxyPort > 65535) {
@@ -40,6 +48,17 @@ public record ProxyConfig(
         if (rateLimitRefillPerSecond <= 0) {
             throw new IllegalArgumentException("ratelimit.refill.per.second must be positive");
         }
+        if (circuitFailureThreshold <= 0) {
+            throw new IllegalArgumentException("circuit.failure.threshold must be positive");
+        }
+        if (circuitOpenDurationMs <= 0) {
+            throw new IllegalArgumentException("circuit.open.duration.ms must be positive");
+        }
+        if (healthCheckIntervalMs < 0) {
+            throw new IllegalArgumentException("healthcheck.interval.ms must not be negative");
+        }
+        tlsKeystorePath = (tlsKeystorePath == null) ? "" : tlsKeystorePath;
+        tlsKeystorePassword = (tlsKeystorePassword == null) ? "" : tlsKeystorePassword;
     }
 
     public static ProxyConfig defaults() {
@@ -49,7 +68,14 @@ public record ProxyConfig(
                 LoadBalancingStrategy.CONSISTENT_HASH,
                 5000,
                 10,
-                2
+                2,
+                true,
+                3,
+                10_000L,
+                5_000L,
+                false,
+                DEFAULT_KEYSTORE,
+                ""
         );
     }
 
@@ -66,8 +92,30 @@ public record ProxyConfig(
         int timeoutMs = Integer.parseInt(props.getProperty("socket.timeout.ms", "5000").trim());
         int capacity = Integer.parseInt(props.getProperty("ratelimit.capacity", "10").trim());
         int refill = Integer.parseInt(props.getProperty("ratelimit.refill.per.second", "2").trim());
+        boolean wafEnabled = Boolean.parseBoolean(props.getProperty("waf.enabled", "true").trim());
+        int failureThreshold = Integer.parseInt(props.getProperty("circuit.failure.threshold", "3").trim());
+        long openDurationMs = Long.parseLong(props.getProperty("circuit.open.duration.ms", "10000").trim());
+        long healthIntervalMs = Long.parseLong(props.getProperty("healthcheck.interval.ms", "5000").trim());
+        boolean tlsEnabled = Boolean.parseBoolean(props.getProperty("tls.enabled", "false").trim());
+        String keystorePath = props.getProperty("tls.keystore.path", DEFAULT_KEYSTORE).trim();
+        String envPassword = System.getenv().getOrDefault("AEGIS_TLS_PASSWORD", "");
+        String keystorePassword = props.getProperty("tls.keystore.password", envPassword).trim();
 
-        return new ProxyConfig(proxyPort, upstreams, strategy, timeoutMs, capacity, refill);
+        return new ProxyConfig(
+                proxyPort,
+                upstreams,
+                strategy,
+                timeoutMs,
+                capacity,
+                refill,
+                wafEnabled,
+                failureThreshold,
+                openDurationMs,
+                healthIntervalMs,
+                tlsEnabled,
+                keystorePath,
+                keystorePassword
+        );
     }
 
     private static List<UpstreamNode> parseUpstreams(Properties props) {
