@@ -197,7 +197,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **Hamed Payanda**
 * **GitHub:** [@HAMED-PAYANDA](https://github.com/HAMED-PAYANDA)
-* **Live Architecture Explorer: [![hamed-payanda.github.io/aegisj](https://hamed-payanda.github.io/aegisj/)**.
-
+* - **Live Architecture Explorer:** [hamed-payanda.github.io/aegisj](https://hamed-payanda.github.io/aegisj/)
 
 
