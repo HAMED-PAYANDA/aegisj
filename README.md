@@ -23,7 +23,11 @@
 
 *Click the animated diagram above to launch the interactive walkthrough (`Normal Request`, `429 Burst Flood`, `403 SQLi Attack`, and `503 Upstream Outage`).*
 
-## Request Pipeline Architecture
+---
+
+## 🏗️ Architecture Diagram
+
+AegisJ processes every connection on an isolated Virtual Thread through a strict, fail-fast security and resilience pipeline while emitting lock-free metrics to the embedded telemetry server.
 
 ```mermaid
 flowchart LR
@@ -63,25 +67,6 @@ Here is a look at every AegisJ defense and observability layer verified end-to-e
 ### 5. Core HTTP/1.1 Reverse Proxy & Graceful Gateway Errors (`200` / `502`)
 *Bounded byte-level HTTP/1.1 request forwarding over Virtual Threads with `200 OK` streaming and clean `502 Bad Gateway` handling when an upstream drops.*
 ![Core Reverse Proxy](Demo%201.png)
-
----
-
-## 🏗️ Architecture Diagram
-
-AegisJ processes every connection on an isolated Virtual Thread through a strict, fail-fast security and resilience pipeline while emitting lock-free metrics to the embedded telemetry server.
-
-```mermaid
-flowchart LR
-    C[Client / HTTPS or HTTP] --> TLS[TLS 1.3 Termination<br/>SSLServerSocket]
-    TLS --> VT[Virtual Thread Per Connection]
-    VT --> RL[Lock-Free GCRA Rate Limiter<br/>429 Too Many Requests]
-    RL --> P[Bounded HTTP/1.1 Parser<br/>400 Bad Request]
-    P --> WAF[Canonicalizing L7 WAF<br/>403 Forbidden]
-    WAF --> LB[Consistent Hash / Round-Robin<br/>+ 3-State Circuit Breaker]
-    LB -->|Healthy| UP[Upstream Pool]
-    LB -->|All Open| CB[503 Service Unavailable]
-    VT -.->|LongAdder + Ring Buffer| TEL[Embedded SSE Dashboard<br/>:9090]
-```
 
 ---
 
