@@ -5,6 +5,10 @@ import java.nio.file.Path;
 
 import io.aegisj.config.ProxyConfig;
 import io.aegisj.core.ReverseProxyServer;
+import io.aegisj.ratelimit.TokenBucketRateLimiter;
+import io.aegisj.routing.ConsistentHashLoadBalancer;
+import io.aegisj.routing.LoadBalancer;
+import io.aegisj.routing.RoundRobinLoadBalancer;
 
 public final class AegisMain {
     public static void main(String[] args) throws Exception {
@@ -13,6 +17,16 @@ public final class AegisMain {
                 ? ProxyConfig.load(configPath)
                 : ProxyConfig.defaults();
 
-        new ReverseProxyServer(config).start();
+        TokenBucketRateLimiter rateLimiter = new TokenBucketRateLimiter(
+                config.rateLimitCapacity(),
+                config.rateLimitRefillPerSecond()
+        );
+
+        LoadBalancer loadBalancer = switch (config.loadBalancingStrategy()) {
+            case ROUND_ROBIN -> new RoundRobinLoadBalancer(config.upstreams());
+            case CONSISTENT_HASH -> new ConsistentHashLoadBalancer(config.upstreams());
+        };
+
+        new ReverseProxyServer(config, rateLimiter, loadBalancer).start();
     }
 }
