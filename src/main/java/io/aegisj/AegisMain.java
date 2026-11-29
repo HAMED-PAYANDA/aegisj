@@ -1,8 +1,5 @@
 package io.aegisj;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-
 import io.aegisj.config.ProxyConfig;
 import io.aegisj.core.ReverseProxyServer;
 import io.aegisj.ratelimit.TokenBucketRateLimiter;
@@ -10,7 +7,12 @@ import io.aegisj.resilience.UpstreamHealthMonitor;
 import io.aegisj.routing.ConsistentHashLoadBalancer;
 import io.aegisj.routing.LoadBalancer;
 import io.aegisj.routing.RoundRobinLoadBalancer;
+import io.aegisj.telemetry.TelemetryDashboardServer;
+import io.aegisj.telemetry.TelemetryRegistry;
 import io.aegisj.waf.WafEngine;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public final class AegisMain {
     public static void main(String[] args) throws Exception {
@@ -35,8 +37,18 @@ public final class AegisMain {
                 config.circuitOpenDurationMs(),
                 config.healthCheckIntervalMs()
         )) {
+            TelemetryRegistry telemetry = new TelemetryRegistry(healthMonitor::snapshotStates);
             healthMonitor.startActiveChecks();
-            new ReverseProxyServer(config, rateLimiter, wafEngine, loadBalancer, healthMonitor).start();
+
+            if (config.telemetryEnabled()) {
+                try (TelemetryDashboardServer dashboard = new TelemetryDashboardServer(
+                        config.telemetryPort(), telemetry)) {
+                    dashboard.start();
+                    new ReverseProxyServer(config, rateLimiter, wafEngine, loadBalancer, healthMonitor, telemetry).start();
+                }
+            } else {
+                new ReverseProxyServer(config, rateLimiter, wafEngine, loadBalancer, healthMonitor, telemetry).start();
+            }
         }
     }
 }

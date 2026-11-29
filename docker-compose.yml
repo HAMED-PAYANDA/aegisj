@@ -1,0 +1,27 @@
+services:
+  upstream-1:
+    image: eclipse-temurin:25-jre-alpine
+    command: ["java", "-m", "jdk.httpserver", "-b", "0.0.0.0", "-p", "9001"]
+    networks:
+      - aegis-net
+
+  upstream-2:
+    image: eclipse-temurin:25-jre-alpine
+    command: ["java", "-m", "jdk.httpserver", "-b", "0.0.0.0", "-p", "9002"]
+    networks:
+      - aegis-net
+
+  aegisj:
+    build: .
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    depends_on:
+      - upstream-1
+      - upstream-2
+    networks:
+      - aegis-net
+
+networks:
+  aegis-net:
+    driver: bridge
