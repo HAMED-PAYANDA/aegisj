@@ -31,23 +31,6 @@ AegisJ processes every connection on an isolated Virtual Thread through a strict
 
 ```mermaid
 flowchart LR
-    C[Client / HTTPS or HTTP] --> TLS[TLS 1.3 Termination<br/>SSLServerSocket]
-    TLS --> VT[Virtual Thread Per Connection]
-    VT --> RL[Lock-Free GCRA Rate Limiter<br/>429 Too Many Requests]
-    RL --> P[Bounded HTTP/1.1 Parser<br/>400 Bad Request]
-    P --> WAF[Canonicalizing L7 WAF<br/>403 Forbidden]
-    WAF --> LB[Consistent Hash / Round-Robin<br/>+ 3-State Circuit Breaker]
-    LB -->|Healthy| UP[Upstream Pool]
-    LB -->|All Open| CB[503 Service Unavailable]
-    VT -.->|LongAdder + Ring Buffer| TEL[Embedded SSE Dashboard<br/>:9090]
-```
-
-## 🏗️ Architecture Diagram
-
-AegisJ processes every connection on an isolated Virtual Thread through a strict, fail-fast security and resilience pipeline while emitting lock-free metrics to the embedded telemetry server.
-
-```mermaid
-flowchart LR
     %% Styling and Theme configurations
     classDef client fill:#1D4ED8,stroke:#3B82F6,stroke-width:2px,color:#FFFFFF;
     classDef ingress fill:#5B21B6,stroke:#8B5CF6,stroke-width:2px,color:#FFFFFF;
