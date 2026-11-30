@@ -42,6 +42,67 @@ flowchart LR
     VT -.->|LongAdder + Ring Buffer| TEL[Embedded SSE Dashboard<br/>:9090]
 ```
 
+## 🏗️ Architecture Diagram
+
+AegisJ processes every connection on an isolated Virtual Thread through a strict, fail-fast security and resilience pipeline while emitting lock-free metrics to the embedded telemetry server.
+
+```mermaid
+flowchart LR
+    %% Styling and Theme configurations
+    classDef client fill:#1D4ED8,stroke:#3B82F6,stroke-width:2px,color:#FFFFFF;
+    classDef ingress fill:#5B21B6,stroke:#8B5CF6,stroke-width:2px,color:#FFFFFF;
+    classDef vthread fill:#0891B2,stroke:#06B6D4,stroke-width:2px,color:#FFFFFF;
+    classDef limiter fill:#D97706,stroke:#F59E0B,stroke-width:2px,color:#FFFFFF;
+    classDef parser fill:#B45309,stroke:#D97706,stroke-width:2px,color:#FFFFFF;
+    classDef waf fill:#DC2626,stroke:#EF4444,stroke-width:2px,color:#FFFFFF;
+    classDef lb fill:#1E40AF,stroke:#3B82F6,stroke-width:2px,color:#FFFFFF;
+    classDef upstream fill:#059669,stroke:#10B981,stroke-width:2px,color:#FFFFFF;
+    classDef fail fill:#B91C1C,stroke:#EF4444,stroke-width:2px,color:#FFFFFF;
+    classDef telemetry fill:#701A75,stroke:#D946EF,stroke-width:2px,color:#FFFFFF;
+
+    C["💻 Client<br/><small>HTTPS or HTTP</small>"]:::client
+
+    subgraph Ingress [" Ingress & Concurrency "]
+        TLS["🔒 TLS 1.3 Termination<br/><small>SSLServerSocket</small>"]:::ingress
+        VT["⚙️ Virtual Thread Per Connection<br/><small>Isolated Thread</small>"]:::vthread
+    end
+
+    subgraph Pipeline [" Security & Resilience Pipeline "]
+        RL["⏱️ Lock-Free GCRA Rate Limiter<br/><b><font color='#FEE2E2'>429 Too Many Requests</font></b>"]:::limiter
+        P["🔣 Bounded HTTP/1.1 Parser<br/><b><font color='#FEF3C7'>400 Bad Request</font></b>"]:::parser
+        WAF["🛡️ Canonicalizing L7 WAF<br/><b><font color='#FEE2E2'>403 Forbidden</font></b>"]:::waf
+    end
+
+    subgraph Routing [" Routing & Fail-Fast Protection "]
+        LB["🔀 Consistent Hash / Round-Robin<br/><small>+ 3-State Circuit Breaker</small>"]:::lb
+        UP["🟢 Upstream Pool<br/><small>Backend Targets</small>"]:::upstream
+        CB["🔴 503 Service Unavailable<br/><small>Fail-Fast Fallback</small>"]:::fail
+    end
+
+    subgraph Telemetry [" Telemetry & Metrics "]
+        TEL["📊 Embedded SSE Dashboard<br/><b><code>:9090</code></b><br/><small>Lock-Free Telemetry Server</small>"]:::telemetry
+    end
+
+    %% Connections
+    C -->|Requests| TLS
+    TLS -->|Terminated Stream| VT
+    VT -->|Pipeline Entry| RL
+    RL --> P
+    P --> WAF
+    WAF -->|Clean Traffic| LB
+    
+    LB -->|Healthy| UP
+    LB -->|All Open| CB
+    
+    VT -.->|LongAdder + Ring Buffer| TEL
+
+    %% Subgraph Styling
+    style Ingress fill:#0F172A,stroke:#38BDF8,stroke-width:1px,stroke-dasharray: 5 5,color:#38BDF8;
+    style Pipeline fill:#0F172A,stroke:#F59E0B,stroke-width:1px,stroke-dasharray: 5 5,color:#F59E0B;
+    style Routing fill:#0F172A,stroke:#10B981,stroke-width:1px,stroke-dasharray: 5 5,color:#10B981;
+    style Telemetry fill:#0F172A,stroke:#D946EF,stroke-width:1px,stroke-dasharray: 5 5,color:#D946EF;
+```
+
 ---
 
 ## 📸 Visual Proof & Demos
